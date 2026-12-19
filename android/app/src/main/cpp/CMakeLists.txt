@@ -17,6 +17,12 @@ if(NOT EXISTS "${RAYLIB_DIR}/src/rcore.c")
 endif()
 set(RL "${RAYLIB_DIR}/src")
 
+# ---------------------------------------------------------------- NDK native_app_glue
+if(NOT CMAKE_ANDROID_NDK)
+    set(CMAKE_ANDROID_NDK "${ANDROID_NDK}")
+endif()
+set(GLUE "${CMAKE_ANDROID_NDK}/sources/android/native_app_glue")
+
 # ---------------------------------------------------------------- generated data (models and sound as C arrays)
 # build/assets.c : real art from tools/pack.py (copy it to art/assets.c), else stand-in models
 # build/sfx.c    : tools/pack_sfx.py (needs ffmpeg with libvorbis)
@@ -59,16 +65,14 @@ set(RL_FEATURES
     SUPPORT_FILEFORMAT_FLAC=0)
 
 add_library(raylib_obj OBJECT ${RL_SOURCES})
-target_include_directories(raylib_obj PUBLIC "${RL}" "${RL}/external/glfw/include")
+# NOTE: do not add ${RL}/external here: its dirent.h (Windows) would shadow the NDK's <dirent.h>.
+# raylib includes its bundled headers as "external/..." relative to ${RL}.
+target_include_directories(raylib_obj PUBLIC "${RL}" "${RL}/external/glfw/include" "${GLUE}")
 target_compile_definitions(raylib_obj PUBLIC PLATFORM_ANDROID GRAPHICS_API_OPENGL_ES3 _DEFAULT_SOURCE ${RL_FEATURES})
 target_compile_options(raylib_obj PRIVATE -w -O2 -ffunction-sections -fdata-sections)
 
 # ---------------------------------------------------------------- the game
 file(GLOB GAME_SOURCES "${REPO}/src/*.c")
-if(NOT CMAKE_ANDROID_NDK)
-    set(CMAKE_ANDROID_NDK "${ANDROID_NDK}")
-endif()
-set(GLUE "${CMAKE_ANDROID_NDK}/sources/android/native_app_glue")
 
 add_library(main SHARED
     ${GAME_SOURCES}
