@@ -1,0 +1,94 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      raylib_tag:
+        description: raylib tag to build against
+        default: '6.0'
+
+permissions:
+  contents: write   # only used to attach the APK to a release when a v* tag is pushed
+
+env:
+  RAYLIB_TAG: ${{ github.event.inputs.raylib_tag || '6.0' }}
+  NDK_VERSION: 27.2.12479018
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Tools for asset generation (numpy, ffmpeg with libvorbis)
+        run: |
+          pip install numpy
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - name: Android SDK pieces
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" \
+            "ndk;${NDK_VERSION}" "cmake;3.22.1" > /dev/null
+
+      - name: raylib sources (cached)
+        id: rl
+        uses: actions/cache@v4
+        with:
+          path: android/third_party/raylib
+          key: raylib-${{ env.RAYLIB_TAG }}
+      - name: Clone raylib
+        if: steps.rl.outputs.cache-hit != 'true'
+        run: git clone --depth 1 --branch "$RAYLIB_TAG" https://github.com/raysan5/raylib.git android/third_party/raylib
+
+      - name: Models and sound as C arrays
+        run: |
+          mkdir -p build
+          # real art, baked on a machine that has raw/ and Blender: commit the result as art/assets.c
+          if [ -f art/assets.c ]; then cp art/assets.c build/assets.c; echo "using art/assets.c"; fi
+          python3 tools/placeholder_assets.py   # no-op when build/assets.c exists
+          python3 tools/pack_sfx.py | tail -3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build release APK
+        working-directory: android
+        env:
+          KEYSTORE_FILE: ${{ secrets.KEYSTORE_B64 && format('{0}/release.jks', runner.temp) || '' }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "${{ secrets.KEYSTORE_B64 }}" ]; then echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"; fi
+          gradle assembleRelease --no-daemon --stacktrace
+          mkdir -p ../dist
+          cp app/build/outputs/apk/release/app-release.apk ../dist/OutOnParole.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OutOnParole-apk
+          path: dist/OutOnParole.apk
+          if-no-files-found: error
+
+      - name: Attach to GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/OutOnParole.apk
