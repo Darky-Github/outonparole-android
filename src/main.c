@@ -100,11 +100,13 @@ static Input read_input(void)
     Input in = {0};
 #ifdef __ANDROID__
     // touch only: raylib also turns touches into mouse events, which must not leak into the game
-    uint16_t h = touch_read(GetScreenWidth(), GetScreenHeight(), &in);
-    in.held = h;
-    in.hit = h & ~last_held;
-    last_held = h;
-    return in;
+    {
+        uint16_t th = touch_read(GetScreenWidth(), GetScreenHeight(), &in);
+        in.held = th;
+        in.hit = th & ~last_held;
+        last_held = th;
+        return in;
+    }
 #endif
     if (IsKeyDown(KEY_D)) in.mx += 1;
     if (IsKeyDown(KEY_A)) in.mx -= 1;
