@@ -68,18 +68,12 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build release APK
+      - name: Build debug APK
         working-directory: android
-        env:
-          KEYSTORE_FILE: ${{ secrets.KEYSTORE_B64 && format('{0}/release.jks', runner.temp) || '' }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -n "${{ secrets.KEYSTORE_B64 }}" ]; then echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"; fi
           gradle assembleDebug --no-daemon --stacktrace
           mkdir -p ../dist
-          cp app/build/outputs/apk/release/app-debug.apk ../dist/OutOnParole.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../dist/OutOnParole.apk
 
       - uses: actions/upload-artifact@v4
         with:
