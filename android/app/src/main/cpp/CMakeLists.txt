@@ -59,7 +59,7 @@ set(RL_FEATURES
     SUPPORT_FILEFORMAT_FLAC=0)
 
 add_library(raylib_obj OBJECT ${RL_SOURCES})
-target_include_directories(raylib_obj PUBLIC "${RL}" "${RL}/external" "${RL}/external/glfw/include")
+target_include_directories(raylib_obj PUBLIC "${RL}" "${RL}/external/glfw/include")
 target_compile_definitions(raylib_obj PUBLIC PLATFORM_ANDROID GRAPHICS_API_OPENGL_ES3 _DEFAULT_SOURCE ${RL_FEATURES})
 target_compile_options(raylib_obj PRIVATE -w -O2 -ffunction-sections -fdata-sections)
 
@@ -76,7 +76,7 @@ add_library(main SHARED
     $<TARGET_OBJECTS:raylib_obj>
     "${GLUE}/android_native_app_glue.c")
 
-target_include_directories(main PRIVATE "${REPO}/src" "${GLUE}" "${RL}" "${RL}/external")
+target_include_directories(main PRIVATE "${REPO}/src" "${GLUE}" "${RL}")
 target_compile_definitions(main PRIVATE PLATFORM_ANDROID GRAPHICS_API_OPENGL_ES3 _DEFAULT_SOURCE)
 target_compile_options(main PRIVATE -O2 -fno-strict-aliasing -ffunction-sections -fdata-sections
                        -Wno-implicit-const-int-float-conversion -Wno-deprecated-declarations)
