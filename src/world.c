@@ -3067,8 +3067,14 @@ void world_draw_part(int part)
         n++;
     }
     if (!n) return;
-    glBindVertexArray(vaos[part]);
+        glBindVertexArray(vaos[part]);
+#ifdef __ANDROID__
+    // GLES 3.0 has no glMultiDrawElements: issue one draw per visible chunk
+    for (int i = 0; i < n; i++)
+        glDrawElements(GL_TRIANGLES, counts[i], GL_UNSIGNED_INT, offs[i]);
+#else
     glMultiDrawElements(GL_TRIANGLES, counts, GL_UNSIGNED_INT, offs, n);
+#endif
     glBindVertexArray(0);
 }
 
