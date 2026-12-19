@@ -5,7 +5,7 @@ runs/
 *.inp
 .DS_Store
 .vscode/
-outonparole
+/outonparole
 *.exe
 dist/
 sessions/
