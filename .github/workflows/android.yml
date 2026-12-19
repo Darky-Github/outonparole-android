@@ -77,9 +77,9 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ -n "${{ secrets.KEYSTORE_B64 }}" ]; then echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"; fi
-          gradle assembleRelease --no-daemon --stacktrace
+          gradle assembleDebug --no-daemon --stacktrace
           mkdir -p ../dist
-          cp app/build/outputs/apk/release/app-release.apk ../dist/OutOnParole.apk
+          cp app/build/outputs/apk/release/app-debug.apk ../dist/OutOnParole.apk
 
       - uses: actions/upload-artifact@v4
         with:
