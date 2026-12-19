@@ -84,5 +84,5 @@ target_include_directories(main PRIVATE "${REPO}/src" "${GLUE}" "${RL}")
 target_compile_definitions(main PRIVATE PLATFORM_ANDROID GRAPHICS_API_OPENGL_ES3 _DEFAULT_SOURCE)
 target_compile_options(main PRIVATE -O2 -fno-strict-aliasing -ffunction-sections -fdata-sections
                        -Wno-implicit-const-int-float-conversion -Wno-deprecated-declarations)
-target_link_options(main PRIVATE -u ANativeActivity_onCreate -Wl,--gc-sections -Wl,-z,max-page-size=16384)
+target_link_options(main PRIVATE -u ANativeActivity_onCreate -Wl,--gc-sections -Wl,-z,max-page-size=16384 -Wl,--wrap=fopen)
 target_link_libraries(main PRIVATE android log EGL GLESv3 aaudio m dl)
